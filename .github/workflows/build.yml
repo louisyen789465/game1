@@ -1,0 +1,26 @@
+name: Build Windows EXE
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build EXE
+        shell: pwsh
+        run: |
+          pip install pywebview pyinstaller
+          @'
+          import os, sys, webview
+          base_dir = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+          html_path = os.path.join(base_dir, 'cyber_clash_2d_arena_fighter.html')
+          webview.create_window('Cyber Clash', html_path, width=1280, height=720)
+          webview.start()
+          '@ | Set-Content -Path app.py -Encoding UTF8
+          pyinstaller --onefile --windowed --name "CyberClash" --add-data "cyber_clash_2d_arena_fighter.html;." app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-EXE
+          path: dist/CyberClash.exe
